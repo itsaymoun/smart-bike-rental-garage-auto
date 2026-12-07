@@ -3,6 +3,7 @@ const cors = require('cors');
 
 const app = express();
 const apiRoutes = require('./routes/index.js');
+const errorHandler = require('./middleware/errorHandler');
 
 app.use(cors());
 app.use(express.json());
@@ -16,5 +17,8 @@ app.get('/', (req, res) => {
         message: 'Smart Bike Rental API is running!'
     });
 });
+
+// Central error handler (must be last)
+app.use(errorHandler);
 
 module.exports = app;
