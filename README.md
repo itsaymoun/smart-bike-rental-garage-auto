@@ -92,3 +92,94 @@ The diagram uses the following conventions:
 To restore it, create an empty database called `smart_bike_rental`, then either:
 - **pgAdmin:** right-click the database > Query Tool > open `smart_bike_rental.sql` > Run (F5)
 - **psql:** `psql -U postgres -d smart_bike_rental -f database/smart_bike_rental.sql`
+
+
+---
+
+## Milestone 3 — Backend APIs & Endpoints
+
+### Backend Technologies
+- Node.js
+- Express.js
+- PostgreSQL
+- `pg` for database connectivity
+- `bcrypt` for password hashing
+- `jsonwebtoken` for JWT authentication
+- `dotenv` for environment variables
+- `cors` for cross-origin resource sharing
+- `qrcode` for QR code generation
+
+### Project Structure
+
+```text
+src/
+├── config/
+│   └── db.js
+├── controllers/
+│   └── auth.controller.js
+├── routes/
+│   ├── index.js
+│   └── auth.routes.js
+├── services/
+│   └── auth.service.js
+├── middleware/
+├── utils/
+├── app.js
+└── server.js
+```
+
+### Setup and Installation
+
+1. Install the project dependencies:
+
+```bash
+npm install
+```
+
+2. Create a `.env` file in the project root using `.env.example` as a template.
+
+3. Configure the following environment variables:
+
+```env
+PORT=3000
+DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/smart_bike_rental
+JWT_SECRET=your_jwt_secret_here
+DEVICE_KEY=your_device_key_here
+```
+
+Replace the placeholder values with your local configuration. Do not upload `.env` or share its secrets.
+
+4. Start the development server:
+
+```bash
+npm run dev
+```
+
+The API runs at `http://localhost:3000`.
+
+### Implemented API Endpoints
+
+Base URL: `http://localhost:3000/api`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/register` | Register a new rider |
+| POST | `/auth/login` | Log in an existing user |
+
+### Authentication
+
+- Passwords are hashed using bcrypt before being stored.
+- Login verifies the submitted password against the stored password hash.
+- Successful login returns a JSON Web Token (JWT).
+- Public registration creates rider accounts.
+
+### API Health Checks
+
+- `GET /` — Checks whether the backend server is running.
+- `GET /api` — Checks whether the API routes are working.
+
+### Database Connection
+
+The backend connects to the existing PostgreSQL database, `smart_bike_rental`, using the `pg` package and the `DATABASE_URL` environment variable.
+
+**Note:** This section documents the backend features implemented so far. Additional endpoints and middleware will be documented as development progresses.
