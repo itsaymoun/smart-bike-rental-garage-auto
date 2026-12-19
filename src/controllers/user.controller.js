@@ -1,4 +1,9 @@
 const userService = require('../services/user.service');
+const {
+    normalizeEmail,
+    checkFullName,
+    checkEmail
+} = require('../utils/validators');
 
 // Get current user's profile
 const getProfile = async (req, res, next) => {
@@ -20,7 +25,7 @@ const getProfile = async (req, res, next) => {
 // Update current user's profile
 const updateProfile = async (req, res, next) => {
     try {
-        const { full_name, email } = req.body;
+        const { full_name, email } = req.body || {};
 
         if (full_name === undefined && email === undefined) {
             return res.status(400).json({
@@ -28,10 +33,29 @@ const updateProfile = async (req, res, next) => {
             });
         }
 
+        const validationError =
+            (full_name !== undefined && checkFullName(full_name)) ||
+            (email !== undefined && checkEmail(email));
+
+        if (validationError) {
+            return res.status(400).json({
+                message: validationError
+            });
+        }
+
         const user = await userService.updateProfile(
             req.user.user_id,
-            { full_name, email }
+            {
+                full_name: full_name?.trim(),
+                email: email === undefined ? undefined : normalizeEmail(email)
+            }
         );
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
 
         res.json({
             message: 'Profile updated successfully',
