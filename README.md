@@ -1,6 +1,6 @@
 # Smart Bike Rental App - Last Mile
 
-Software Engineering - GIU Cairo - Milestone 2
+Software Engineering - GIU Cairo - Milestones 2 and 3
 
 ## Team
 | Name | ID | Role in team |
@@ -114,18 +114,70 @@ To restore it, create an empty database called `smart_bike_rental`, then either:
 ```text
 src/
 ├── config/
-│   └── db.js
+│   ├── db.js
+│   └── pricing.js
 ├── controllers/
-│   └── auth.controller.js
+│   ├── admin.controller.js
+│   ├── auth.controller.js
+│   ├── device.controller.js
+│   ├── rental.controller.js
+│   ├── report.controller.js
+│   ├── station.controller.js
+│   ├── user.controller.js
+│   └── wallet.controller.js
 ├── routes/
 │   ├── index.js
-│   └── auth.routes.js
+│   ├── admin.routes.js
+│   ├── auth.routes.js
+│   ├── devices.routes.js
+│   ├── rentals.routes.js
+│   ├── reports.routes.js
+│   ├── stations.routes.js
+│   ├── users.routes.js
+│   └── wallet.routes.js
 ├── services/
-│   └── auth.service.js
+│   ├── admin.service.js
+│   ├── auth.service.js
+│   ├── rental.service.js
+│   ├── report.service.js
+│   ├── station.service.js
+│   ├── user.service.js
+│   └── wallet.service.js
 ├── middleware/
+│   ├── auth.js
+│   ├── deviceAuth.js
+│   └── errorHandler.js
 ├── utils/
+│   ├── distance.js
+│   ├── httpError.js
+│   ├── transaction.js
+│   └── validators.js
 ├── app.js
 └── server.js
+
+public/
+├── index.html
+├── favicon.svg
+├── sw.js
+├── css/
+│   └── styles.css
+├── fonts/
+└── js/
+    ├── admin.js
+    ├── api.js
+    ├── app.js
+    ├── dialog.js
+    ├── format.js
+    ├── forms.js
+    ├── live.js
+    ├── map.js
+    ├── rent.js
+    ├── reports.js
+    ├── trips.js
+    └── wallet.js
+
+scripts/
+└── simulate-dock.js
 ```
 
 ### Setup and Installation
@@ -155,16 +207,86 @@ Replace the placeholder values with your local configuration. Do not upload `.en
 npm run dev
 ```
 
-The API runs at `http://localhost:3000`.
+The web app runs at `http://localhost:3000` and the API at `http://localhost:3000/api`.
 
 ### Implemented API Endpoints
 
 Base URL: `http://localhost:3000/api`
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/register` | Register a new rider |
-| POST | `/auth/login` | Log in an existing user |
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/auth/register` | No | Register a new rider and create an empty wallet |
+| POST | `/auth/login` | No | Log in an existing user |
+| GET | `/users/me` | JWT | Get the current user's profile |
+| PATCH | `/users/me` | JWT | Update the current user's `full_name` and/or `email` |
+| GET | `/users/me/stats` | JWT | Get the current user's rental statistics |
+| GET | `/stations` | JWT | Get all stations with their location, bikes to rent and free docks |
+| GET | `/wallet` | Rider | Get the balance and the prices |
+| GET | `/wallet/transactions` | Rider | Get the transaction history, newest first |
+| POST | `/wallet/top-ups` | Rider | Open a top-up: `amount` (10 to 5000) and `payment_method` |
+| POST | `/wallet/top-ups/:id/simulate` | Rider | Finish a top-up with a simulated `outcome`: `success`, `failed` or `cancelled` |
+| POST | `/rentals` | Rider | Scan a bike (`qr_code`): unlock it and start the timer |
+| GET | `/rentals/active` | Rider | Get the rental in progress, or `null` |
+| GET | `/rentals` | Rider | Get finished rentals |
+| GET | `/rentals/:id` | Rider | Get one rental with its receipt and trip summary |
+| GET | `/reports` | Rider | Get own reports and refund requests with their outcome |
+| POST | `/reports` | Rider | Report a bike (`report_type` `damage` or `problem`, `qr_code`, `description`), or ask for a refund (`special_case`, `rental_id`, `amount`, `description`, optional `proof_url`) |
+| GET | `/admin/dashboard` | Admin | Get live counts, all bikes with their position, and stations with their activity |
+| GET | `/admin/bikes` | Admin | Get all bikes with status, place and open maintenance flag |
+| GET | `/admin/bikes/:id/qr` | Admin | Get the bike's QR code as an SVG image |
+| POST | `/admin/bikes/:id/flag` | Admin | Flag a bike for maintenance with a `reason` |
+| POST | `/admin/bikes/:id/repair` | Admin | Mark a bike as repaired, so it can be rented again |
+| GET | `/admin/reports` | Admin | Get all reports, open ones first |
+| POST | `/admin/reports/:id/resolve` | Admin | Resolve a report with a `note` for the rider |
+| POST | `/admin/refunds/:id/decision` | Admin | Set `decision` to `approved` or `rejected`, with a `note` for the rider |
+| POST | `/devices/dock` | Device | A dock locked a bike (`qr_code`, `station_id`): end the rental and charge it |
+| POST | `/devices/location` | Device | A tracker sent a bike's position (`qr_code`, `latitude`, `longitude`) |
+
+- **JWT**: needs the header `Authorization: Bearer <token>`.
+- **Rider** or **Admin**: the same, and the user must have that role.
+- **Device**: needs the header `x-device-key` with the value of `DEVICE_KEY`.
+
+### How a Rental Works
+
+1. The rider scans a bike. The server checks that the rider has no other bike out, that the bike is available, and that the wallet has at least 30 EGP.
+2. The bike leaves its station and the timer starts.
+3. Only a dock can end the rental, by calling `/devices/dock`. Riders have no button for it (A-04, A-05).
+4. The server charges 5 EGP plus 1 EGP for every started minute, and saves the distance, calories and CO₂.
+
+The prices are in `src/config/pricing.js`. Good to know:
+
+- The balance can't go below zero. If a ride costs more than the wallet has, the rider pays what is left.
+- The distance follows the tracker points from the start station to the end station. With no points, it is a straight line between the two.
+- Docks and payments are simulated, because the project has no real docks or payment provider. The payment simulation is off when `NODE_ENV=production`.
+
+To play the part of a dock while the server is running:
+
+```bash
+npm run dock -- QR-BK-0001 3
+```
+
+### Reports, Refunds and Maintenance
+
+- A `damage` report takes the bike out of service right away. If the bike is out on a ride, that happens when it is docked. A `problem` report doesn't change the bike.
+- Resolving a report doesn't put the bike back. An admin does that with "Mark as repaired".
+- A refund can't be more than the ride cost, and a ride can have one pending or approved request. Approving it credits the wallet, and both answers close the report.
+- A flagged bike that is out on a ride goes to maintenance when it is docked.
+- The dashboard counts the rentals started at each station in the last 90 days. Above the average is trending. Below half of it is not busy.
+- Proof is a link to a photo, because the app doesn't store uploaded files.
+
+### Error Responses
+
+Errors are returned as JSON: `{ "message": "..." }`
+
+| Status | Meaning |
+|---|---|
+| 400 | Missing or invalid data |
+| 401 | Wrong login details, or a missing, invalid or expired token |
+| 402 | Not enough balance to start a rental |
+| 403 | The user's role can't do this |
+| 404 | Route or record not found |
+| 409 | Conflict: already registered, bike in use, no free dock, or already decided |
+| 500 | Server error (details are only written to the server log) |
 
 ### Authentication
 
@@ -172,14 +294,46 @@ Base URL: `http://localhost:3000/api`
 - Login verifies the submitted password against the stored password hash.
 - Successful login returns a JSON Web Token (JWT).
 - Public registration creates rider accounts.
+- Emails are stored in lowercase, so login is not case-sensitive for the email.
+- The sample admin and rider accounts can log in with the demo password written in `schema/03_seed_data.sql`. It is for local testing only.
 
 ### API Health Checks
 
-- `GET /` — Checks whether the backend server is running.
-- `GET /api` — Checks whether the API routes are working.
+- `GET /api` — Checks whether the server and the API routes are working.
+
+### Frontend
+
+The frontend is plain HTML, CSS and JavaScript in `public/`. Express serves it, so there is no build step and no second server.
+
+| Page | What it does | Stories |
+|---|---|---|
+| `#/login` | Log in | R-02 |
+| `#/register` | Create a rider account with a 14-digit national ID | R-01 |
+| `#/map` | Docking stations on a map and in a list, with live bike and dock counts | R-02, R-03, R-04, R-15 |
+| `#/rent` | Scan a QR code or type it, then follow the timer and cost | R-05, R-06, A-03 |
+| `#/wallet` | Balance, top-up and transaction history | R-08, R-10, R-12 |
+| `#/rides` | Distance, rentals, CO₂ saved and past rides | R-16 |
+| `#/receipt/:id` | Receipt and trip summary of one rental | R-07, R-11, R-16 |
+| `#/reports` (rider) | Report a bike and follow the answers | R-13, R-14 |
+| `#/reports/:id` (rider) | Ask for a refund of one rental | R-14 |
+| `#/dashboard` | Live fleet, map of rented bikes, station activity | A-01, A-02, A-09, A-10, A-11 |
+| `#/bikes` | Filter bikes by status, flag and repair them, print QR codes | A-07, A-08 |
+| `#/reports` (admin) | Resolve reports, approve or reject refunds | A-06, A-07 |
+| `#/account` | View and edit the profile | |
+
+- The JWT is kept in `sessionStorage`, so closing the tab logs the user out.
+- Riders land on the map after logging in, or on the timer if they have a bike out. Admins land on the dashboard.
+- The map and the admin pages ask the API for new data every 10 seconds while the tab is visible.
+- The map uses Leaflet (from `node_modules`) and OpenStreetMap tiles, so the map background needs an internet connection.
+- When a ride ends, the rider gets a notice that opens the trip summary (R-11). If the app is open in a background tab and the rider allowed notifications, it is a browser notification. If the app was closed, the notice shows up at the next login on the same browser.
+- There are no push messages to a closed app. That needs a push service, which the project doesn't have.
+- Browsers only allow notifications, location and the camera on `localhost` or over HTTPS.
+- The Overpass font is included under the SIL Open Font License (`public/fonts/OVERPASS-LICENSE.txt`).
 
 ### Database Connection
 
 The backend connects to the existing PostgreSQL database, `smart_bike_rental`, using the `pg` package and the `DATABASE_URL` environment variable.
+
+All times are stored in UTC, and the browser shows them in local time. The app sets this on every connection, so the time zone of the database server doesn't matter.
 
 **Note:** This section documents the backend features implemented so far. Additional endpoints and middleware will be documented as development progresses.

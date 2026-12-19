@@ -18,16 +18,17 @@ BEGIN;
 
 -- ---------------------------------------------------------------------
 -- users: 1-2 admins, 3-7 riders
--- (password_hash values are fake placeholders, not real hashes)
+-- password_hash values are bcrypt hashes. Every sample account uses the
+-- same demo password, for local testing only: BikeDemo2026
 -- ---------------------------------------------------------------------
 INSERT INTO users (full_name, email, phone, password_hash, national_id, is_id_verified, role) VALUES
-('Karim Adel',      'karim.admin@smartbike.eg', '01000000001', 'hash_admin_1', NULL,             FALSE, 'admin'),  -- 1
-('Nour Hassan',     'nour.admin@smartbike.eg',  '01000000002', 'hash_admin_2', NULL,             FALSE, 'admin'),  -- 2
-('Omar Khaled',     'omar.khaled@mail.com',     '01111111111', 'hash_rider_3', '30105150101234', TRUE,  'rider'),  -- 3
-('Salma Mostafa',   'salma.m@mail.com',         '01222222222', 'hash_rider_4', '30208210102345', TRUE,  'rider'),  -- 4
-('Youssef Tarek',   'youssef.t@mail.com',       '01033333333', 'hash_rider_5', '30011030103456', TRUE,  'rider'),  -- 5
-('Mariam Ashraf',   'mariam.a@mail.com',        '01544444444', 'hash_rider_6', '30303120104567', TRUE,  'rider'),  -- 6
-('Ali Samy',        'ali.samy@mail.com',        '01155555555', 'hash_rider_7', '30409250105678', TRUE,  'rider');  -- 7
+('Karim Adel',      'karim.admin@smartbike.eg', '01000000001', '$2b$10$UKQP3q5wNhlGLR5Ev/uueOJ4nhwuJbzCo3JQoQKk0XNkiiDpvQjrG', NULL,             FALSE, 'admin'),  -- 1
+('Nour Hassan',     'nour.admin@smartbike.eg',  '01000000002', '$2b$10$j.CPLo1sWn4JHeZ6WHil8.viuGz48MvdZbDKSduEvPi4sqjm6CiLS', NULL,             FALSE, 'admin'),  -- 2
+('Omar Khaled',     'omar.khaled@mail.com',     '01111111111', '$2b$10$EfPqJubU7ONODGO9..jepeltyd.vC8wz6eZ64LUAwrM6D09QsRTlq', '30105150101234', TRUE,  'rider'),  -- 3
+('Salma Mostafa',   'salma.m@mail.com',         '01222222222', '$2b$10$NrTaa3b.jd4/QAg9/rJJT./qPHXgr0eKlQsdvL7p.Pic/E83.7kG6', '30208210102345', TRUE,  'rider'),  -- 4
+('Youssef Tarek',   'youssef.t@mail.com',       '01033333333', '$2b$10$vXuTt/wUMwbabB0ZjwacdOJRJasigkrFoms7WnjcreyDZ/zFVgzUS', '30011030103456', TRUE,  'rider'),  -- 5
+('Mariam Ashraf',   'mariam.a@mail.com',        '01544444444', '$2b$10$HIQcYsUe5Z1zWch4lV9LYeMZmqd08uvbe2MUcl0ywK5sLs0c8sIB2', '30303120104567', TRUE,  'rider'),  -- 6
+('Ali Samy',        'ali.samy@mail.com',        '01155555555', '$2b$10$x8lmCLF.zuPI62yqo45lWeEojn2xE5EdOMpgsLqT9RjTn6ljYOVZ2', '30409250105678', TRUE,  'rider');  -- 7
 
 -- ---------------------------------------------------------------------
 -- wallets: one per rider. Final balances match the transactions below.

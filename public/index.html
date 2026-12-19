@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Last Mile</title>
+    <meta name="description" content="Rent a bike from a docking station on and around the GIU campus.">
+    <meta name="theme-color" content="#1746a2">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/fonts/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+        <symbol id="bike" viewBox="0 0 240 150">
+            <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="50" cy="98" r="42"/>
+                <circle cx="190" cy="98" r="42"/>
+                <path d="M50 98 84 42h78L112 98H50M112 98 78 26M190 98 156 18h24M64 26h28"/>
+            </g>
+        </symbol>
+
+        <!-- Icons -->
+        <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></symbol>
+        <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.8"/><circle cx="18.5" cy="16" r="3.8"/><path d="M5.5 16 9 9h6.5l-4 7h-6M11.500 16 8 7.500M18.500 16 15 7h2.500M7 7.500h2.500"/></symbol>
+        <symbol id="i-report" viewBox="0 0 24 24"><path d="M5 21V4h13l-2.500 4.500L18 13H5"/></symbol>
+        <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 13h3v3h-3zM15 8h1M8 16h1"/></symbol>
+        <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M18 8V5H5.500a1.500 1.500 0 0 0 0 3H20v11H5.500A1.500 1.500 0 0 1 4 17.500v-11M16 13.500h.5"/></symbol>
+        <symbol id="i-rides" viewBox="0 0 24 24"><circle cx="6" cy="18.500" r="2"/><circle cx="18" cy="5.500" r="2"/><path d="M8 18.500h7.500a3.250 3.250 0 0 0 0-6.500h-7a3.250 3.250 0 0 1 0-6.500H16"/></symbol>
+        <symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-5.500 7.500-5.500s6.700 1.500 7.500 5.500"/></symbol>
+        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></symbol>
+    </svg>
+
+    <header class="topbar" id="topbar" hidden>
+        <a class="brand" href="#/">
+            <svg aria-hidden="true"><use href="#bike"/></svg>
+            <span>Last Mile</span>
+        </a>
+        <nav aria-label="Main">
+            <a href="#/dashboard" data-nav="dashboard" data-role="admin"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg>Dashboard</a>
+            <a href="#/bikes" data-nav="bikes" data-role="admin"><svg class="icon" aria-hidden="true"><use href="#i-bike"/></svg>Bikes</a>
+            <a href="#/reports" data-nav="reports" data-role="admin"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg>Reports</a>
+            <a href="#/map" data-nav="map" data-role="rider"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Map</a>
+            <a href="#/rent" data-nav="rent" data-role="rider"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Rent</a>
+            <a href="#/wallet" data-nav="wallet" data-role="rider"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg>Wallet</a>
+            <a href="#/rides" data-nav="rides" data-role="rider"><svg class="icon" aria-hidden="true"><use href="#i-rides"/></svg>My rides</a>
+            <a href="#/account" data-nav="account"><svg class="icon" aria-hidden="true"><use href="#i-account"/></svg>Account</a>
+        </nav>
+        <p class="who"><b id="who-name"></b><span id="who-role"></span></p>
+        <button type="button" id="logout"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button>
+    </header>
+
+    <div class="trip-notice" id="trip-notice" role="status"></div>
+
+    <main id="main" tabindex="-1"></main>
+
+    <dialog id="dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title" data-dialog-title></h2>
+        <p data-dialog-text></p>
+        <div data-dialog-content></div>
+        <p class="error" id="dialog-error" role="alert" data-dialog-error></p>
+        <div class="dialog-actions">
+            <div class="actions" data-dialog-actions></div>
+            <button type="button" class="button-plain" data-dialog-close>Close</button>
+        </div>
+    </dialog>
+
+    <noscript><p class="noscript">Last Mile needs JavaScript. Turn it on and reload the page.</p></noscript>
+
+    <template id="view-login">
+        <div class="auth">
+            <div class="network">
+                <div class="brand"><svg aria-hidden="true"><use href="#bike"/></svg><span>Last Mile</span></div>
+                <svg class="lines" viewBox="0 0 560 480" aria-hidden="true">
+                    <path d="M90 70V140L190 240H320L420 340V400"/>
+                    <path d="M190 240 110 320V410"/>
+                    <circle cx="90" cy="70" r="14"/><text x="118" y="77">R5 Plaza</text>
+                    <circle cx="190" cy="240" r="14"/><text x="180" y="208">GIU Main Gate</text>
+                    <circle cx="320" cy="240" r="14"/><text x="346" y="236">GIU Student Housing</text>
+                    <circle cx="420" cy="400" r="14"/><text x="448" y="407">Capital Park</text>
+                    <circle cx="110" cy="410" r="14"/><text x="138" y="417">R7 District</text>
+                    <circle class="moving" cx="255" cy="240" r="12"/>
+                </svg>
+                <p>Pick up a bike at one station. Drop it at any other.</p>
+            </div>
+            <section class="auth-panel">
+                <h1>Log in to your account</h1>
+                <form novalidate>
+                    <p class="notice" role="alert" data-form-message hidden></p>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="email" maxlength="255" aria-describedby="email-error">
+                        <p class="error" id="email-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="with-toggle">
+                            <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-error">
+                            <button type="button" data-toggle-password aria-pressed="false" aria-label="Show password">Show</button>
+                        </div>
+                        <p class="error" id="password-error"></p>
+                    </div>
+                    <button class="button" type="submit" data-busy="Logging in…">Log in</button>
+                </form>
+                <p class="switch">New here? <a href="#/register">Create an account</a></p>
+            </section>
+        </div>
+    </template>
+
+    <template id="view-register">
+        <div class="auth">
+            <div class="network">
+                <div class="brand"><svg aria-hidden="true"><use href="#bike"/></svg><span>Last Mile</span></div>
+                <svg class="lines" viewBox="0 0 560 480" aria-hidden="true">
+                    <path d="M90 70V140L190 240H320L420 340V400"/>
+                    <path d="M190 240 110 320V410"/>
+                    <circle cx="90" cy="70" r="14"/><text x="118" y="77">R5 Plaza</text>
+                    <circle cx="190" cy="240" r="14"/><text x="180" y="208">GIU Main Gate</text>
+                    <circle cx="320" cy="240" r="14"/><text x="346" y="236">GIU Student Housing</text>
+                    <circle cx="420" cy="400" r="14"/><text x="448" y="407">Capital Park</text>
+                    <circle cx="110" cy="410" r="14"/><text x="138" y="417">R7 District</text>
+                    <circle class="moving" cx="255" cy="240" r="12"/>
+                </svg>
+                <p>Pick up a bike at one station. Drop it at any other.</p>
+            </div>
+            <section class="auth-panel">
+                <h1>Create your rider account</h1>
+                <form novalidate>
+                    <p class="notice" role="alert" data-form-message hidden></p>
+                    <div class="field">
+                        <label for="full_name">Full name</label>
+                        <input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100" aria-describedby="full_name-error">
+                        <p class="error" id="full_name-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="national_id">National ID</label>
+                        <p class="hint" id="national_id-hint">The 14 digits on your ID card. One account per ID.</p>
+                        <div class="rack">
+                            <input id="national_id" name="national_id" type="text" inputmode="numeric" autocomplete="off" aria-describedby="national_id-hint national_id-error">
+                            <div class="docks" aria-hidden="true"></div>
+                        </div>
+                        <p class="error" id="national_id-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="email" maxlength="255" aria-describedby="email-error">
+                        <p class="error" id="email-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <p class="hint" id="password-hint">At least 8 characters.</p>
+                        <div class="with-toggle">
+                            <input id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-hint password-error">
+                            <button type="button" data-toggle-password aria-pressed="false" aria-label="Show password">Show</button>
+                        </div>
+                        <p class="error" id="password-error"></p>
+                    </div>
+                    <button class="button" type="submit" data-busy="Creating account…">Create account</button>
+                </form>
+                <p class="switch">Already have an account? <a href="#/login">Log in</a></p>
+            </section>
+        </div>
+    </template>
+
+    <template id="view-map">
+        <div class="map-page">
+            <section class="stations" aria-labelledby="stations-title">
+                <h1 id="stations-title">Find a bike</h1>
+                <div class="notice" role="status" data-location hidden>
+                    <p>Turn on location for this site to see which station is nearest.</p>
+                    <button type="button" class="button-plain" data-locate>Use my location</button>
+                </div>
+                <p class="notice" data-kind="error" role="status" data-stale hidden>Can't update right now. These numbers may be out of date.</p>
+                <p data-empty hidden>There are no docking stations yet.</p>
+                <ul data-stations></ul>
+            </section>
+            <div class="map" data-map role="region" aria-label="Map of docking stations"></div>
+        </div>
+    </template>
+
+    <template id="view-rides">
+        <div class="page">
+            <div class="page-head">
+                <h1 data-headline></h1>
+                <p class="lead" data-lead></p>
+            </div>
+            <section class="panel" aria-label="Your totals">
+                <div data-ridden>
+                    <div class="road" role="img" data-road>
+                        <div class="road-done"><svg aria-hidden="true"><use href="#bike"/></svg></div>
+                    </div>
+                    <div class="road-scale" aria-hidden="true"><span>0 km</span><span data-goal></span></div>
+                </div>
+                <dl class="facts">
+                    <div><dt>Rentals started</dt><dd data-total></dd></div>
+                    <div><dt>Rentals completed</dt><dd data-completed></dd></div>
+                    <div><dt>CO₂ saved</dt><dd data-co2></dd></div>
+                </dl>
+            </section>
+            <section class="panel" data-past hidden>
+                <h2>Past rides</h2>
+                <ul class="entries" data-rentals></ul>
+            </section>
+            <p class="switch"><a href="#/reports">Your reports and refunds</a></p>
+        </div>
+    </template>
+
+    <template id="view-rent">
+        <div class="page" data-scan>
+            <div class="page-head">
+                <h1>Rent a bike</h1>
+                <p class="lead">Scan the code on the bike, or type it. The bike unlocks and your timer starts.</p>
+            </div>
+            <div class="split">
+                <section class="panel" aria-label="Unlock a bike">
+                    <div class="viewfinder">
+                        <div class="viewfinder-off" data-viewfinder-off>
+                            <svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>
+                            <p>Point your camera at the code on the bike.</p>
+                        </div>
+                        <video playsinline muted data-viewfinder hidden></video>
+                    </div>
+                    <button type="button" class="button" data-camera>Open camera</button>
+                    <form class="code-form" novalidate>
+                        <p class="notice" role="alert" data-form-message hidden></p>
+                        <p data-top-up hidden><a href="#/wallet">Top up your wallet</a></p>
+                        <div class="code-row">
+                            <div class="field">
+                                <label for="qr_code">Code on the bike</label>
+                                <input id="qr_code" name="qr_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-describedby="qr_code-error">
+                                <p class="error" id="qr_code-error"></p>
+                            </div>
+                            <button class="button button-second" type="submit" data-busy="Unlocking…">Unlock bike</button>
+                        </div>
+                    </form>
+                </section>
+                <section class="panel">
+                    <h2>What it costs</h2>
+                    <dl class="rows">
+                        <div><dt>To unlock</dt><dd data-fee></dd></div>
+                        <div><dt>Every started minute</dt><dd data-per-minute></dd></div>
+                        <div><dt>Needed in your wallet to start</dt><dd data-minimum></dd></div>
+                        <div><dt>In your wallet now</dt><dd data-balance></dd></div>
+                    </dl>
+                    <p class="after">Found a broken bike? <a href="#/reports">Report it</a></p>
+                </section>
+            </div>
+        </div>
+        <div class="ride" data-ride hidden>
+            <h1 data-ride-title tabindex="-1">You're riding</h1>
+            <p class="timer" role="timer" aria-label="Time so far" data-timer></p>
+            <dl class="facts">
+                <div><dt>Cost so far</dt><dd data-cost></dd></div>
+                <div><dt>Bike</dt><dd data-bike></dd></div>
+                <div><dt>From</dt><dd data-from></dd></div>
+            </dl>
+            <p class="ride-end">To end the rental, lock the bike in any station with a free dock. <a href="#/map">Find a free dock</a></p>
+            <p class="ride-end">Something wrong with the bike? <a href="#/reports">Report it</a></p>
+            <p class="ride-end" role="status" data-notify-status></p>
+            <button type="button" class="button-plain" data-notify hidden>Notify me when my trip summary is ready</button>
+        </div>
+    </template>
+
+    <template id="view-wallet">
+        <div class="page">
+            <div class="page-head"><h1>Wallet</h1></div>
+            <div class="split">
+                <div>
+                    <p class="balance"><span>Balance <b data-balance></b></span></p>
+                    <section class="panel">
+                        <h2>Top up</h2>
+                        <form novalidate>
+                            <p class="notice" role="status" data-form-message hidden></p>
+                            <div class="field">
+                                <label for="amount">Amount in EGP</label>
+                                <input id="amount" name="amount" type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="amount-error">
+                                <p class="error" id="amount-error"></p>
+                            </div>
+                            <div class="amounts" role="group" aria-label="Common amounts">
+                                <button type="button" class="button-small" data-amount="50">50 EGP</button>
+                                <button type="button" class="button-small" data-amount="100">100 EGP</button>
+                                <button type="button" class="button-small" data-amount="200">200 EGP</button>
+                            </div>
+                            <fieldset class="methods methods-pair">
+                                <legend>Pay with</legend>
+                                <label><input type="radio" name="payment_method" value="visa" checked> Visa</label>
+                                <label><input type="radio" name="payment_method" value="mastercard"> Mastercard</label>
+                                <label><input type="radio" name="payment_method" value="instapay"> InstaPay</label>
+                                <label><input type="radio" name="payment_method" value="vodafone_cash"> Vodafone Cash</label>
+                            </fieldset>
+                            <button class="button" type="submit" data-busy="Opening payment…">Continue to payment</button>
+                        </form>
+                        <div class="payment" data-payment hidden>
+                            <h3 class="entry-title" data-payment-title tabindex="-1">Test payment</h3>
+                            <p data-payment-text></p>
+                            <div class="actions">
+                                <button type="button" class="button" data-outcome="success">Payment succeeds</button>
+                                <button type="button" class="button button-second" data-outcome="failed">Payment fails</button>
+                                <button type="button" class="button-plain" data-outcome="cancelled">Cancel payment</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <section class="panel">
+                    <h2>Transactions</h2>
+                    <p class="empty" data-no-history hidden>No transactions yet. Your top-ups and rental charges will show up here.</p>
+                    <ul class="entries" data-history></ul>
+                </section>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-receipt">
+        <div class="page page-narrow">
+            <div class="page-head"><h1>Rental ended</h1></div>
+            <p class="notice" data-short hidden></p>
+            <section class="panel" aria-label="Receipt and trip summary">
+                <p class="receipt-total"><span>Charged</span> <b data-charged></b></p>
+                <ol class="route">
+                    <li><b data-from></b><span data-started></span></li>
+                    <li><b data-to></b><span data-ended></span></li>
+                </ol>
+                <dl class="rows">
+                    <div><dt>Duration</dt><dd data-duration></dd></div>
+                    <div><dt>Distance</dt><dd data-distance></dd></div>
+                    <div><dt>Calories burnt</dt><dd data-calories></dd></div>
+                    <div><dt>CO₂ saved</dt><dd data-saved></dd></div>
+                    <div><dt>Left in your wallet</dt><dd data-left></dd></div>
+                </dl>
+            </section>
+            <p class="after" data-car></p>
+            <div class="actions">
+                <a class="button" href="#/rides">See all your rides</a>
+                <a class="button button-second" href="#/reports" data-refund>Ask for a refund</a>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-reports">
+        <div class="page">
+            <div class="page-head">
+                <h1>Reports</h1>
+                <p class="lead">Want your money back? Open the ride in <a href="#/rides">My rides</a> and ask for a refund.</p>
+            </div>
+            <div class="split">
+            <section class="panel">
+                <h2>Report a bike</h2>
+                <form novalidate>
+                    <p class="notice" role="status" data-form-message hidden></p>
+                    <fieldset class="methods">
+                        <legend>What happened?</legend>
+                        <label><input type="radio" name="report_type" value="damage" checked> The bike is damaged</label>
+                        <label><input type="radio" name="report_type" value="problem"> I had a problem during a ride</label>
+                    </fieldset>
+                    <div class="field">
+                        <label for="qr_code">Code on the bike</label>
+                        <input id="qr_code" name="qr_code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-describedby="qr_code-error">
+                        <p class="error" id="qr_code-error"></p>
+                    </div>
+                    <div class="field">
+                        <label for="description">Describe it</label>
+                        <textarea id="description" name="description" rows="4" maxlength="1000" aria-describedby="description-error"></textarea>
+                        <p class="error" id="description-error"></p>
+                    </div>
+                    <button class="button" type="submit" data-busy="Sending…">Send report</button>
+                </form>
+            </section>
+            <section class="panel">
+                <h2>Your reports</h2>
+                <p class="empty" data-empty hidden>No reports yet. Reports and refund requests you send will show up here.</p>
+                <ul class="entries" data-reports></ul>
+            </section>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-refund">
+        <div class="page page-narrow">
+            <div class="page-head">
+                <h1>Ask for a refund</h1>
+                <p class="lead" data-trip></p>
+            </div>
+            <form class="panel" novalidate>
+                <p class="notice" role="status" data-form-message hidden></p>
+                <div class="field">
+                    <label for="amount">Amount in EGP</label>
+                    <input id="amount" name="amount" type="text" inputmode="decimal" autocomplete="off" maxlength="10" aria-describedby="amount-error">
+                    <p class="error" id="amount-error"></p>
+                </div>
+                <div class="field">
+                    <label for="description">What went wrong?</label>
+                    <textarea id="description" name="description" rows="4" maxlength="1000" aria-describedby="description-error"></textarea>
+                    <p class="error" id="description-error"></p>
+                </div>
+                <div class="field">
+                    <label for="proof_url">Link to a photo or screenshot (optional)</label>
+                    <input id="proof_url" name="proof_url" type="url" autocomplete="off" maxlength="500" aria-describedby="proof_url-error">
+                    <p class="error" id="proof_url-error"></p>
+                </div>
+                <button class="button" type="submit" data-busy="Sending…">Send request</button>
+            </form>
+        </div>
+    </template>
+
+    <template id="view-dashboard">
+        <div class="page">
+            <div class="page-head">
+                <h1 data-headline></h1>
+                <p class="lead" data-waiting></p>
+            </div>
+            <p class="notice" data-kind="error" role="status" data-stale hidden>Can't update right now. These numbers may be out of date.</p>
+            <section class="panel" aria-label="Fleet">
+                <dl class="counts">
+                    <div><dt><i class="slot slot-available"></i> <a href="#/bikes/available">Available</a></dt><dd data-count-available></dd></div>
+                    <div><dt><i class="slot slot-rented"></i> <a href="#/bikes/rented">Rented</a></dt><dd data-count-rented></dd></div>
+                    <div><dt><i class="slot slot-maintenance"></i> <a href="#/bikes/maintenance">In maintenance</a></dt><dd data-count-maintenance></dd></div>
+                    <div><dt><i class="slot slot-damaged"></i> <a href="#/bikes/damaged">Damaged</a></dt><dd data-count-damaged></dd></div>
+                </dl>
+                <div class="fleet" data-fleet aria-hidden="true"></div>
+            </section>
+            <div class="split dashboard-grid">
+                <div class="panel panel-map"><div class="map" data-map role="region" aria-label="Map of stations and bikes out on a ride"></div></div>
+                <section class="panel">
+                    <h2>Stations</h2>
+                    <p class="lead" data-days></p>
+                    <ul class="entries" data-stations></ul>
+                </section>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-bikes">
+        <div class="page">
+            <div class="page-head">
+                <h1>Bikes</h1>
+                <p class="lead">Flag a bike for maintenance, put it back in service, or print its QR code.</p>
+            </div>
+            <nav class="filters" aria-label="Show bikes">
+                <a href="#/bikes" data-filter="all">All</a>
+                <a href="#/bikes/available" data-filter="available">Available</a>
+                <a href="#/bikes/rented" data-filter="rented">Rented</a>
+                <a href="#/bikes/maintenance" data-filter="maintenance">Maintenance</a>
+                <a href="#/bikes/damaged" data-filter="damaged">Damaged</a>
+            </nav>
+            <p class="notice" role="status" data-notice hidden></p>
+            <p class="notice" data-kind="error" role="status" data-stale hidden>Can't update right now. These numbers may be out of date.</p>
+            <div class="panel panel-table">
+                <p class="empty" data-empty hidden>No bikes to show here.</p>
+                <table role="table" aria-label="Bikes" data-table>
+                    <thead role="rowgroup">
+                        <tr role="row"><th role="columnheader" scope="col">Bike</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Where it is</th><th role="columnheader" scope="col" aria-label="Actions"></th></tr>
+                    </thead>
+                    <tbody role="rowgroup" data-bikes></tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-admin-reports">
+        <div class="page">
+            <div class="page-head">
+                <h1>Reports</h1>
+                <p class="lead">Riders see your note as soon as you answer.</p>
+            </div>
+            <nav class="filters" aria-label="Show reports">
+                <a href="#/reports" data-filter="open">Open</a>
+                <a href="#/reports/all" data-filter="all">All</a>
+            </nav>
+            <p class="notice" role="status" data-notice hidden></p>
+            <p class="notice" data-kind="error" role="status" data-stale hidden>Can't update right now. These numbers may be out of date.</p>
+            <div class="panel">
+                <p class="empty" data-empty hidden>Nothing here. New reports from riders show up on their own.</p>
+                <ul class="entries" data-reports></ul>
+            </div>
+        </div>
+    </template>
+
+    <template id="view-account">
+        <div class="page page-narrow">
+            <div class="page-head"><h1>Account</h1></div>
+            <form class="panel" novalidate>
+                <p class="notice" role="status" data-form-message hidden></p>
+                <div class="field">
+                    <label for="full_name">Full name</label>
+                    <input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100" aria-describedby="full_name-error">
+                    <p class="error" id="full_name-error"></p>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <p class="hint" id="email-hint">You log in with this address.</p>
+                    <input id="email" name="email" type="email" autocomplete="email" maxlength="255" aria-describedby="email-hint email-error">
+                    <p class="error" id="email-error"></p>
+                </div>
+                <button class="button" type="submit" data-busy="Saving…">Save changes</button>
+            </form>
+            <dl class="panel rows">
+                <div data-id-row>
+                    <dt>National ID</dt>
+                    <dd><span data-national-id></span> <button type="button" class="button-plain" data-reveal>Show</button></dd>
+                </div>
+                <div><dt>Account type</dt><dd data-role></dd></div>
+                <div><dt>Member since</dt><dd data-since></dd></div>
+            </dl>
+        </div>
+    </template>
+
+    <template id="view-problem">
+        <div class="page page-narrow">
+            <div class="page-head">
+            <h1>This page didn't load</h1>
+            <p class="lead" data-problem></p>
+            </div>
+            <button type="button" class="button" data-retry>Try again</button>
+        </div>
+    </template>
+</body>
+</html>

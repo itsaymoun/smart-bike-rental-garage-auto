@@ -32,16 +32,14 @@ const updateProfile = async (userId, userData) => {
 const getStats = async (userId) => {
     const result = await pool.query(
         `SELECT
-            COUNT(r.rental_id) AS total_rentals,
-            COUNT(r.rental_id) FILTER (
-                WHERE r.rental_status = 'completed'
-            ) AS completed_rentals,
-            COALESCE(SUM(ts.distance_km), 0) AS total_distance_km,
-            COALESCE(SUM(ts.co2_saved_kg), 0) AS total_co2_saved_kg
-         FROM rentals r
-         LEFT JOIN trip_summaries ts
-            ON r.rental_id = ts.rental_id
-         WHERE r.user_id = $1`,
+            COUNT(*)::int AS total_rentals,
+            COUNT(*) FILTER (
+                WHERE status = 'completed'
+            )::int AS completed_rentals,
+            COALESCE(SUM(distance_km), 0)::float AS total_distance_km,
+            (COALESCE(SUM(co2_saved_g), 0) / 1000)::float AS total_co2_saved_kg
+         FROM rentals
+         WHERE user_id = $1`,
         [userId]
     );
 

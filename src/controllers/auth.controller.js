@@ -1,10 +1,17 @@
 const jwt = require('jsonwebtoken');
 const authService = require('../services/auth.service');
+const {
+    normalizeEmail,
+    checkFullName,
+    checkEmail,
+    checkPassword,
+    checkNationalId
+} = require('../utils/validators');
 
 // Register a new rider
 const register = async (req, res, next) => {
     try {
-        const { full_name, email, password, national_id } = req.body;
+        const { full_name, email, password, national_id } = req.body || {};
 
         if (!full_name || !email || !password || !national_id) {
             return res.status(400).json({
@@ -12,15 +19,21 @@ const register = async (req, res, next) => {
             });
         }
 
-        if (password.length < 8) {
+        const validationError =
+            checkFullName(full_name) ||
+            checkEmail(email) ||
+            checkPassword(password) ||
+            checkNationalId(national_id);
+
+        if (validationError) {
             return res.status(400).json({
-                message: 'Password must be at least 8 characters'
+                message: validationError
             });
         }
 
         const user = await authService.createUser({
-            full_name,
-            email,
+            full_name: full_name.trim(),
+            email: normalizeEmail(email),
             password,
             national_id
         });
@@ -38,7 +51,7 @@ const register = async (req, res, next) => {
 // Login an existing user
 const login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
         if (!email || !password) {
             return res.status(400).json({
@@ -46,7 +59,15 @@ const login = async (req, res, next) => {
             });
         }
 
-        const user = await authService.findUserByEmail(email);
+        if (typeof email !== 'string' || typeof password !== 'string') {
+            return res.status(400).json({
+                message: 'Email and password must be text'
+            });
+        }
+
+        const user = await authService.findUserByEmail(
+            normalizeEmail(email)
+        );
 
         if (!user) {
             return res.status(401).json({

@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 
@@ -11,10 +12,23 @@ app.use(express.json());
 // Main API routes
 app.use('/api', apiRoutes);
 
-// Basic test route
-app.get('/', (req, res) => {
-    res.json({
-        message: 'Smart Bike Rental API is running!'
+// Frontend libraries, served from node_modules
+app.use(
+    '/vendor/leaflet',
+    express.static(path.dirname(require.resolve('leaflet/dist/leaflet.css')))
+);
+app.use(
+    '/vendor/qr-scanner',
+    express.static(path.dirname(require.resolve('qr-scanner/package.json')))
+);
+
+// Frontend
+app.use(express.static(path.join(__dirname, '../public')));
+
+// Unknown routes
+app.use((req, res) => {
+    res.status(404).json({
+        message: 'Route not found'
     });
 });
 
